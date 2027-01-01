@@ -52,16 +52,15 @@ private fun ShadowVaultApp() {
         scanning = true
         audit = withContext(Dispatchers.IO) {
             val dir = File("/data/local/tmp")
-            val exists = dir.exists()
-            val canRead = exists && dir.canRead()
+            val canRead = dir.canRead()
             val files = if (canRead) dir.listFiles()?.take(100)?.map {
                 val kind = if (it.isDirectory) "DIR" else "FILE"
                 "$kind  ${it.name}"
             }.orEmpty() else emptyList()
-            val message = when {
-                !exists -> "Path is not present on this device."
-                !canRead -> "Access denied for the app process. No permission was escalated."
-                else -> "Read-only listing completed. Showing up to 100 entries."
+            val message = if (!canRead) {
+                "Path is unavailable to this app: it may be absent or blocked by Android permissions. No permission was escalated."
+            } else {
+                "Read-only listing completed. Showing up to 100 entries."
             }
             AuditResult(canRead, files, message, DateFormat.getDateTimeInstance().format(Date()))
         }
